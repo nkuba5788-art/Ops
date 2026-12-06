@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>STRIKE OPS 3D • CS2 Edition</title>
+<style>
+  :root {
+    --cs-orange: #ff8c00;
+    --cs-gold: #ffd166;
+    --cs-cyan: #00e5ff;
+    --cs-red: #ff3b5c;
+    --cs-green: #00e676;
+    --panel: rgba(11, 15, 25, 0.84);
+    --border: rgba(255, 140, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0b0f19;
+    color: #fff;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+  }
+
+  #game-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(180deg, #1b2838 0%, #2a3f5f 60%, #171a21 100%);
+  }
+
+  #game-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* EKRAN ŁADOWANIA */
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090d16 80%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  #loader.hidden { display: none; }
+  .logo-cs {
+    font-size: clamp(30px, 6vw, 52px);
+    font-weight: 950;
+    letter-spacing: 3px;
+    color: #fff;
+    text-shadow: 0 0 24px rgba(255, 140, 0, 0.6), 3px 3px 0 var(--cs-orange);
+  }
+  .loader-sub {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--cs-gold);
+    margin: 6px 0 20px;
+    text-transform: uppercase;
+  }
+  .bar-bg {
+    width: min(360px, 82vw);
+    height: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fg {
+    width: 25%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--cs-orange), var(--cs-gold));
+    transition: width 0.2s ease;
+  }
+
+  /* LOBBY CS2 */
+  #lobby {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: linear-gradient(90deg, rgba(9, 13, 22, 0.88) 0%, rgba(9, 13, 22, 0.35) 55%, rgba(9, 13, 22, 0.85) 100%);
+  }
+  #lobby.active { display: flex; }
+
+  .lobby-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lobby-title {
+    font-size: clamp(24px, 4.5vw, 38px);
+    font-weight: 950;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 2px 2px 0 var(--cs-orange);
+  }
+  .lobby-badge {
+    background: rgba(255, 140, 0, 0.2);
+    border: 1px solid var(--cs-orange);
+    color: var(--cs-gold);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .lobby-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    align-items: end;
+    max-height: 76vh;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    backdrop-filter: blur(8px);
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: var(--cs-orange);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .map-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .map-btn {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .map-btn strong {
+    display: block;
+    font-size: 13px;
+    color: #fff;
+  }
+  .map-btn span {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .map-btn.active {
+    border-color: var(--cs-orange);
+    background: rgba(255, 140, 0, 0.24);
+    box-shadow: 0 0 14px rgba(255, 140, 0, 0.3);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .chip {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .chip.active {
+    border-color: var(--cs-orange);
+    background: var(--cs-orange);
+    color: #090d16;
+  }
+
+  .start-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  #btn-start-match {
+    padding: 16px 24px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(100deg, #ff7b00, #ffb703);
+    color: #090d16;
+    font-size: 20px;
+    font-weight: 950;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(255, 140, 0, 0.45);
+  }
+  #btn-start-match:active { transform: scale(0.97); }
+
+  /* HUD PODCZAS MECZU */
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    pointer-events: none;
+    display: none;
+  }
+  #hud.active { display: block; }
+
+  .hud-top {
+    position: fixed;
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .score-pill {
+    background: rgba(9, 13, 22, 0.8);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    padding: 6px 14px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .hud-menu-btn {
+    pointer-events: auto;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(9, 13, 22, 0.8);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* Celownik CS2 */
+  #crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .ch-line {
+    position: absolute;
+    background: #00ff66;
+    box-shadow: 0 0 3px #000;
+  }
+  .ch-top { width: 2px; height: 7px; left: 11px; top: 1px; }
+  .ch-bot { width: 2px; height: 7px; left: 11px; bottom: 1px; }
+  .ch-left { height: 2px; width: 7px; top: 11px; left: 1px; }
+  .ch-right { height: 2px; width: 7px; top: 11px; right: 1px; }
+
+  /* Luneta AWP */
+  #sniper-scope {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.96) 28%);
+  }
+  #sniper-scope::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: rgba(0, 0, 0, 0.85);
+  }
+  #sniper-scope::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: rgba(0, 0, 0, 0.85);
+  }
+
+  /* Hitmarker + Obrażenia */
+  #hitmarker {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    opacity: 0;
+    transition: opacity 0.08s ease;
+    pointer-events: none;
+  }
+  #hitmarker::before, #hitmarker::after {
+    content: '';
+    position: absolute;
+    background: #ff2a55;
+  }
+  #hitmarker::before { left: 13px; top: 0; width: 2px; height: 28px; }
+  #hitmarker::after { top: 13px; left: 0; height: 2px; width: 28px; }
+
+  #damage-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, transparent 55%, rgba(255, 25, 55, 0.48) 100%);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  #killfeed {
+    position: fixed;
+    top: 52px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .kf-item {
+    background: rgba(9, 13, 22, 0.78);
+    border-left: 3px solid var(--cs-orange);
+    padding: 4px 10px;
+    border-radius: 5px;
+  }
+
+  /* Dolny pasek HP i amunicji */
+  .hud-bottom-center {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: rgba(9, 13, 22, 0.82);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    padding: 7px 14px;
+    border-radius: 12px;
+  }
+  .stat-block { text-align: center; }
+  .stat-lbl { font-size: 9px; color: #94a3b8; font-weight: 800; letter-spacing: 1px; }
+  .stat-num { font-size: 20px; font-weight: 950; font-variant-numeric: tabular-nums; }
+  #hp-val { color: var(--cs-green); }
+  #ammo-val { color: var(--cs-gold); }
+
+  /* STEROWANIE DOTYKOWE */
+  #touch-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+  #look-zone {
+    position: fixed;
+    top: 50px;
+    right: 0;
+    width: 58%;
+    bottom: 0;
+    pointer-events: auto;
+  }
+  #joystick-zone {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    pointer-events: auto;
+  }
+  #joystick-knob {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255, 140, 0, 0.78);
+    border: 2px solid #fff;
+    left: 38px;
+    top: 38px;
+    pointer-events: none;
+  }
+
+  .action-btns {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(2, 66px);
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .act-btn {
+    height: 62px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    background: rgba(11, 15, 25, 0.65);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .act-btn:active, .act-btn.active {
+    transform: scale(0.92);
+    border-color: var(--cs-orange);
+    background: rgba(255, 140, 0, 0.45);
+  }
+  #btn-fire {
+    grid-column: span 2;
+    height: 76px;
+    background: rgba(255, 59, 92, 0.35);
+    border-color: var(--cs-red);
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+  #btn-fire:active, #btn-fire.active {
+    background: rgba(255, 59, 92, 0.8);
+  }
+
+  .weapon-bar {
+    position: fixed;
+    top: 52px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .w-slot {
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: rgba(9, 13, 22, 0.72);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .w-slot.active {
+    border-color: var(--cs-orange);
+    background: rgba(255, 140, 0, 0.3);
+    color: #fff;
+  }
+
+  /* MODAL KOŃCA RUNDY */
+  #round-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(6, 9, 16, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #round-modal.active { display: flex; }
+  .modal-box {
+    width: min(400px, 92vw);
+    background: #111827;
+    border: 2px solid var(--cs-orange);
+    border-radius: 16px;
+    padding: 22px;
+    text-align: center;
+  }
+  #round-title {
+    font-size: 28px;
+    font-weight: 950;
+    margin-bottom: 8px;
+  }
+  #round-desc {
+    font-size: 14px;
+    color: #cbd5e1;
+    margin-bottom: 18px;
+  }
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .m-btn {
+    padding: 11px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .m-btn.primary {
+    border: none;
+    background: var(--cs-orange);
+    color: #090d16;
+    font-weight: 950;
+  }
+
+  @media (orientation: portrait) and (max-width: 900px) {
+    #portrait-warn {
+      display: flex !important;
+    }
+  }
+  #portrait-warn {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: #090d16;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+
+<div id="portrait-warn">
+  <div class="logo-cs" style="font-size:28px;">STRIKE OPS 3D</div>
+  <p style="margin-top:12px;color:#cbd5e1;font-size:16px;">Obróć telefon poziomo, aby grać w trybie pełnoekranowym.</p>
+</div>
+
+<div id="loader">
+  <div class="logo-cs">STRIKE OPS 3D</div>
+  <div class="loader-sub">Tactical Arena Shooter • CS2 Style</div>
+  <div class="bar-bg"><div class="bar-fg" id="load-bar"></div></div>
+  <div id="load-text" style="margin-top:10px;font-size:13px;color:#94a3b8;">Ładowanie silnika 3D i map...</div>
+</div>
+
+<div id="game-container"></div>
+<div id="sniper-scope"></div>
+<div id="damage-flash"></div>
+
+<!-- LOBBY -->
+<div id="lobby">
+  <div class="lobby-header">
+    <div>
+      <div class="lobby-title">STRIKE OPS 3D</div>
+      <div style="font-size:12px;color:#ffd166;font-weight:800;letter-spacing:1.5px;">CS2 TACTICAL ARENAS • OFFLINE BOT MATCH</div>
+    </div>
+    <div class="lobby-badge" id="stats-badge">ZABÓJSTWA: 0</div>
+  </div>
+
+  <div class="lobby-grid">
+    <div class="card">
+      <div class="card-title">Wybierz arenę (5 map w stylu CS2)</div>
+      <div class="map-list" id="map-selector">
+        <button class="map-btn active" data-map="mirage">
+          <strong>1. MIRAGE MID</strong>
+          <span>Piaskowe mury i skrzynie</span>
+        </button>
+        <button class="map-btn" data-map="dust2">
+          <strong>2. DUST II LONG</strong>
+          <span>Pustynny dziedziniec</span>
+        </button>
+        <button class="map-btn" data-map="inferno">
+          <strong>3. INFERNO</strong>
+          <span>Ceglane uliczki i beczki</span>
+        </button>
+        <button class="map-btn" data-map="nuke">
+          <strong>4. NUKE RAMP</strong>
+          <span>Industrialne kontenery</span>
+        </button>
+        <button class="map-btn" data-map="ancient">
+          <strong>5. ANCIENT</strong>
+          <span>Kamienna świątynia</span>
+        </button>
+      </div>
+
+      <div class="card-title">Liczba botów przeciwnika</div>
+      <div class="chip-row" id="bot-selector">
+        <button class="chip" data-bots="1">1 BOT</button>
+        <button class="chip" data-bots="2">2 BOTY</button>
+        <button class="chip active" data-bots="3">3 BOTY</button>
+        <button class="chip" data-bots="4">4 BOTY</button>
+        <button class="chip" data-bots="5">5 BOTÓW</button>
+      </div>
+    </div>
+
+    <div class="card start-box">
+      <div class="card-title">Broń startowa</div>
+      <div class="chip-row" id="starter-weapon-selector">
+        <button class="chip active" data-w="ak47">AK-47</button>
+        <button class="chip" data-w="m4a1">M4A1-S</button>
+        <button class="chip" data-w="awp">AWP SNIPER</button>
+        <button class="chip" data-w="deagle">DESERT EAGLE</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;line-height:1.45;">
+        • Lewa strona: ruch • Prawa strona: celowanie palcem<br>
+        • Wszystkie 4 bronie dostępne w trakcie rundy
+      </div>
+      <button id="btn-start-match">ROZPOCZNIJ MECZ</button>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div class="score-pill">
+      <span style="color:#00e5ff;">TY: <strong id="score-player">0</strong></span>
+      <span style="color:#94a3b8;">|</span>
+      <span style="color:#ff3b5c;">BOTY: <strong id="score-bots">0</strong></span>
+      <span style="color:#94a3b8;">|</span>
+      <span style="color:#ffd166;" id="hud-map-name">MIRAGE MID</span>
+    </div>
+    <button class="hud-menu-btn" id="btn-exit-lobby">MENU</button>
+  </div>
+
+  <div class="weapon-bar" id="weapon-slots">
+    <button class="w-slot active" data-w="ak47">1. AK-47</button>
+    <button class="w-slot" data-w="m4a1">2. M4A1-S</button>
+    <button class="w-slot" data-w="awp">3. AWP</button>
+    <button class="w-slot" data-w="deagle">4. DEAGLE</button>
+  </div>
+
+  <div id="killfeed"></div>
+
+  <div id="crosshair">
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bot"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+  </div>
+  <div id="hitmarker"></div>
+
+  <div class="hud-bottom-center">
+    <div class="stat-block">
+      <div class="stat-lbl">ZDROWIE</div>
+      <div class="stat-num" id="hp-val">100</div>
+    </div>
+    <div style="width:1px;height:28px;background:rgba(255,255,255,0.2);"></div>
+    <div class="stat-block">
+      <div class="stat-lbl" id="weapon-name-hud">AK-47</div>
+      <div class="stat-num" id="ammo-val">30 / 90</div>
+    </div>
+  </div>
+
+  <div id="touch-layer">
+    <div id="look-zone"></div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <div class="action-btns">
+      <button class="act-btn" id="btn-scope">LUNETA</button>
+      <button class="act-btn" id="btn-reload">PRZEŁADUJ</button>
+      <button class="act-btn" id="btn-jump">SKOK</button>
+      <button class="act-btn" id="btn-fire">OGIEŃ</button>
+    </div>
+  </div>
+</div>
+
+<!-- EKRAN KOŃCA RUNDY -->
+<div id="round-modal">
+  <div class="modal-box">
+    <div id="round-title" style="color:#00e676;">ZWYCIĘSTWO!</div>
+    <div id="round-desc">Wyeliminowałeś wszystkich przeciwników.</div>
+    <div class="modal-btns">
+      <button class="m-btn primary" id="btn-next-round">NASTĘPNA RUNDA</button>
+      <button class="m-btn" id="btn-modal-lobby">LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const container = document.getElementById('game-container');
+  const loadBar = document.getElementById('load-bar');
+  const loadText = document.getElementById('load-text');
+
+  function setLoad(pct, text) {
+    loadBar.style.width = pct + '%';
+    if (text) loadText.textContent = text;
+  }
+
+  // Syntezator dźwięku broni (Web Audio API — zero plików zewnętrznych, działa 100% offline)
+  let audioCtx = null;
+  function playGunSound(type) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type === 'awp' ? 'sawtooth' : (type === 'm4a1' ? 'triangle' : 'square');
+
+      const startFreq = type === 'awp' ? 210 : (type === 'deagle' ? 260 : (type === 'm4a1' ? 340 : 290));
+      const dur = type === 'awp' ? 0.28 : (type === 'm4a1' ? 0.09 : 0.13);
+
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + dur);
+
+      gain.gain.setValueAtTime(type === 'm4a1' ? 0.12 : 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (_) {}
+  }
+
+  // Konfiguracje 5 aren inspirowanych CS2
+  const ARENAS = {
+    mirage: {
+      name: 'MIRAGE MID',
+      skyTop: 0x3b82f6,
+      skyBot: 0xfde68a,
+      fog: 0xe6cfa8,
+      floorColor: 0xd6bc8b,
+      wallColor: 0xc9a66b,
+      coverColor: 0x8c5a2b,
+      accentColor: 0xb45309,
+      sunColor: 0xfff3c4,
+      boxes: [
+        [-8, 1.3, -8, 2.6, 2.6, 2.6],
+        [8, 1.3, -10, 2.6, 2.6, 2.6],
+        [0, 1.1, -16, 4.2, 2.2, 2.0],
+        [-13, 1.6, 4, 3.2, 3.2, 2.5],
+        [13, 1.6, 6, 3.2, 3.2, 2.5],
+        [-5, 1.1, 13, 3.5, 2.2, 2.2],
+        [6, 1.3, 14, 2.6, 2.6, 2.6],
+        [0, 2.4, 0, 2.4, 4.8, 2.4]
+      ]
+    },
+    dust2: {
+      name: 'DUST II LONG',
+      skyTop: 0x2563eb,
+      skyBot: 0xfed7aa,
+      fog: 0xebd2b0,
+      floorColor: 0xe0c088,
+      wallColor: 0xd4a96a,
+      coverColor: 0x6b7280,
+      accentColor: 0x92400e,
+      sunColor: 0xfff7ed,
+      boxes: [
+        [-10, 1.5, -12, 3.4, 3.0, 2.2],
+        [10, 1.5, -12, 3.4, 3.0, 2.2
